@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTA-STS — schiller.engineer</title>
+<meta name="description" content="Wie schiller.engineer seinen Mailtransport mit MTA-STS (RFC 8461) und TLS-Reporting (RFC 8460) absichert — mit Live-Prüfung für jede Domain.">
+<meta name="author" content="schiller.engineer">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MTA-STS — Ihre Mail ist verschlüsselt. Meistens.">
+<meta property="og:description" content="MTA-STS für schiller.engineer: Policy-Datei, DNS-Einträge und ein Live-Check für beliebige Domains.">
+<meta property="og:locale" content="de_DE">
+<meta name="theme-color" content="#f2efe6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314160f'/%3E%3Cpath d='M7 12l9 6 9-6' stroke='%23f2efe6' stroke-width='2' fill='none'/%3E%3Crect x='7' y='9' width='18' height='14' stroke='%23f2efe6' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/switzer-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"MTA-STS für schiller.engineer","about":["MTA-STS","RFC 8461","TLS-RPT","RFC 8460","SMTP","E-Mail-Sicherheit"],"inLanguage":"de","url":"https://schiller.engineer/","author":{"@type":"Organization","name":"schiller.engineer","url":"https://schiller.engineer/"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1"/><path d="M3 6.5l9 6 9-6"/></svg>
+      <span>schiller<span class="brand-dot">.</span>engineer</span>
+    </a>
+    <nav class="nav" aria-label="Abschnitte">
+      <a href="#warum">Warum</a>
+      <a href="#aufbau">Aufbau</a>
+      <a href="#pruefen">Prüfen</a>
+      <a href="#einfuehrung">Einführung</a>
+      <a href="#vergleich">Vergleich</a>
+    </nav>
+    <p class="head-status"><span class="pulse" aria-hidden="true"></span>Policy aktiv</p>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <p class="kicker">RFC 8461 · SMTP MTA Strict Transport Security</p>
+      <h1>Ihre Mail ist<br>verschlüsselt.<br><em>Meistens.</em></h1>
+      <p class="lead">Solange niemand die Aushandlung stört. Diese Domain nimmt dem Absender die Entscheidung ab: MTA-STS schreibt vor, an welche Server zugestellt wird — und dass es nur verschlüsselt geht.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#pruefen">Domain prüfen</a>
+        <a class="btn btn-ghost" href="#aufbau">So ist es gebaut</a>
+      </div>
+    </div>
+
+    <aside class="status-card" aria-label="Status dieser Domain">
+      <div class="status-card-head">
+        <span class="mono-label">Status</span>
+        <span class="mono-label">schiller.engineer</span>
+      </div>
+      <dl class="status-list">
+        <div>
+          <dt>Policy-Modus</dt>
+          <dd><span class="chip chip-warn">testing</span></dd>
+        </div>
+        <div>
+          <dt>Erlaubte MX-Hosts</dt>
+          <dd class="mono">4 × mailbox.org</dd>
+        </div>
+        <div>
+          <dt>TLS-Reporting</dt>
+          <dd><span class="chip chip-ok">aktiv</span></dd>
+        </div>
+        <div>
+          <dt>max_age</dt>
+          <dd class="mono">86400 s</dd>
+        </div>
+        <div>
+          <dt>Policy-ID</dt>
+          <dd class="mono small">20261207222042Z</dd>
+        </div>
+        <div>
+          <dt>DMARC</dt>
+          <dd><span class="chip chip-ok">quarantine</span></dd>
+        </div>
+      </dl>
+      <p class="status-note">Stand 9. Dezember 2026. Der Modus <code>testing</code> meldet Probleme, blockiert aber noch keine Zustellung.</p>
+    </aside>
+  </section>
+
+  <section class="band" id="warum">
+    <div class="wrap grid-2">
+      <div>
+        <p class="kicker"><span class="num">01</span> Das Problem</p>
+        <h2>Ein Downgrade ist kein Einbruch</h2>
+        <p>SMTP verschlüsselt opportunistisch. Bietet der Empfänger STARTTLS an, wird verschlüsselt. Bietet er es nicht an — oder entfernt ein Angreifer den Befehl aus der Verbindung —, geht die Nachricht im Klartext raus. Der Absender merkt davon nichts, denn die Mail kommt ja an.</p>
+        <p>Genau diese Lücke schließt MTA-STS. Die Domain veröffentlicht, welche Mailserver für sie zuständig sind und dass TLS mit einem gültigen Zertifikat Pflicht ist. Unterstützt der Absender die Policy, darf er nicht mehr auf eine schwächere Verbindung ausweichen.</p>
+        <p class="footnote">Grundlage: <a href="https://www.rfc-editor.org/rfc/rfc8461.html" target="_blank" rel="noopener">RFC 8461</a> für MTA-STS, <a href="https://www.rfc-editor.org/rfc/rfc8460.html" target="_blank" rel="noopener">RFC 8460</a> für TLS-Reporting, <a href="https://www.rfc-editor.org/rfc/rfc3207.html" target="_blank" rel="noopener">RFC 3207</a> für STARTTLS.</p>
+      </div>
+      <figure class="pullquote">
+        <blockquote>„Der Angreifer muss nichts entschlüsseln. Er muss nur dafür sorgen, dass gar nicht erst verschlüsselt wird.“</blockquote>
+        <figcaption>Warum opportunistisches TLS allein kein Schutz ist</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band band-tint" id="aufbau">
+    <div class="wrap">
+      <p class="kicker"><span class="num">02</span> Aufbau</p>
+      <h2>Zwei Bausteine, ein Versprechen</h2>
+      <p class="intro">MTA-STS besteht aus einem DNS-Eintrag und einer Textdatei. Der Eintrag sagt, dass es eine Policy gibt. Die Datei sagt, was gilt.</p>
+
+      <ol class="pipeline" role="list">
+        <li class="pipe-step">
+          <span class="pipe-num">1</span>
+          <h3>Discovery per DNS</h3>
+          <p>Ein TXT-Eintrag unter <code>_mta-sts</code> zeigt sendenden Servern, dass eine Policy existiert. Die <code>id</code> fungiert als Versionsstempel.</p>
+          <pre class="code"><code>_mta-sts.schiller.engineer.  TXT
+"v=STSv1; id=20261207222042Z"</code></pre>
+        </li>
+        <li class="pipe-step">
+          <span class="pipe-num">2</span>
+          <h3>Policy per HTTPS</h3>
+          <p>Die Datei liegt unter einer festen URL und wird mit einem öffentlich vertrauten Zertifikat ausgeliefert — hier über GitHub Pages.</p>
+          <pre class="code"><code>https://mta-sts.schiller.engineer
+  /.well-known/mta-sts.txt</code></pre>
+        </li>
+        <li class="pipe-step">
+          <span class="pipe-num">3</span>
+          <h3>Zustellung nur per TLS</h3>
+          <p>Der Absender prüft Zertifikat und Hostname gegen die erlaubten MX-Hosts. Ohne gültige Verbindung wird nicht zugestellt — abhängig vom Modus.</p>
+          <pre class="code"><code>mx: mxext1.mailbox.org
+mx: mxext2.mailbox.org
+mx: mxext3.mailbox.org
+mx: mxext4.mailbox.org</code></pre>
+        </li>
+      </ol>
+
+      <div class="policy-block">
+        <div class="policy-head">
+          <span class="mono-label">Live · mta-sts.txt</span>
+          <button class="copy" type="button" data-copy="policy">Kopieren</button>
+        </div>
+        <pre class="code code-lg" id="policy"><code>version: STSv1
+mode: testing
+mx: mxext1.mailbox.org
+mx: mxext2.mailbox.org
+mx: mxext3.mailbox.org
+mx: mxext4.mailbox.org
+max_age: 86400</code></pre>
+        <p class="policy-foot">Quelle: <a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener">mta-sts.schiller.engineer/.well-known/mta-sts.txt</a></p>
+      </div>
+
+      <div class="modes">
+        <article class="mode">
+          <h3 class="mono">mode: none</h3>
+          <p>MTA-STS ist abgeschaltet. Absender behandeln die Domain wie jede andere.</p>
+        </article>
+        <article class="mode mode-current">
+          <h3 class="mono">mode: testing <span class="chip chip-warn">aktiv</span></h3>
+          <p>Verstöße werden über TLS-RPT gemeldet, die Mail wird trotzdem zugestellt. Der sichere Weg, um Fehlkonfigurationen zu finden.</p>
+        </article>
+        <article class="mode">
+          <h3 class="mono">mode: enforce</h3>
+          <p>Zustellung nur an gelistete MX-Hosts, nur per TLS, nur mit passendem Zertifikat. Das eigentliche Ziel.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band-dark" id="pruefen">
+    <div class="wrap">
+      <p class="kicker"><span class="num">03</span> Live-Check</p>
+      <h2>Prüfen Sie eine Domain</h2>
+      <p class="intro">Der Check läuft vollständig in Ihrem Browser über einen öffentlichen DNS-over-HTTPS-Endpunkt. Es werden keine Daten an diese Seite übertragen.</p>
+
+      <form class="checker" id="checker" novalidate>
+        <label class="sr-only" for="domain">Domain</label>
+        <div class="checker-field">
+          <span class="checker-prefix" aria-hidden="true">https://</span>
+          <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="schiller.engineer" aria-describedby="checker-hint">
+          <button type="submit" class="btn btn-accent" id="check-btn">Prüfen</button>
+        </div>
+        <p class="checker-hint" id="checker-hint">Auch mit Subdomain, z. B. <button type="button" class="linkish" data-fill="mailbox.org">mailbox.org</button> oder <button type="button" class="linkish" data-fill="gmail.com">gmail.com</button>.</p>
+      </form>
+
+      <div class="result" id="result" aria-live="polite" aria-busy="false">
+        <p class="result-idle">Noch keine Abfrage gestartet.</p>
+      </div>
+      <p class="checker-foot">Der Check liest die DNS-Einträge und, sofern der Webserver es erlaubt, die Policy-Datei. Die Zertifikatsprüfung der MX-Server übernimmt Ihr Mailserver.</p>
+    </div>
+  </section>
+
+  <section class="band" id="einfuehrung">
+    <div class="wrap grid-2 grid-2-wide">
+      <div>
+        <p class="kicker"><span class="num">04</span> Einführung</p>
+        <h2>In fünf Schritten zum <em>enforce</em></h2>
+        <p>Der Weg ist bewusst langsam. Erst beobachten, dann erzwingen — sonst sperren Sie sich selbst Mail aus, die über einen legitimen Relay läuft.</p>
+      </div>
+      <ol class="steps" role="list">
+        <li><h3>MX und Zertifikate prüfen</h3><p>Jeder MX-Host braucht ein gültiges Zertifikat einer öffentlichen CA, das auf den Hostnamen passt. Bei Wildcard- oder Relay-Setups zuerst klären, welche Namen tatsächlich im Zertifikat stehen.</p></li>
+        <li><h3>TLS-Reporting aktivieren</h3><p>TXT-Eintrag unter <code>_smtp._tls</code> mit einem <code>rua=mailto:…</code>-Ziel. Ab jetzt kommen täglich JSON-Berichte über fehlgeschlagene Verbindungen.</p></li>
+        <li><h3>Policy im Modus <code>testing</code> veröffentlichen</h3><p>Niedriges <code>max_age</code>, etwa 86400 Sekunden. So reagieren Absender schnell auf Korrekturen.</p></li>
+        <li><h3>Berichte auswerten</h3><p>Wochenlang beobachten, ob Fehler auftreten. Typische Ursachen: MX-Mismatch nach einem Providerwechsel, abgelaufenes Zertifikat, fehlender Eintrag für einen Relay.</p></li>
+        <li><h3>Auf <code>enforce</code> umstellen</h3><p>Erst wenn die Berichte sauber sind: Modus wechseln, <code>max_age</code> erhöhen und die <code>id</code> im DNS-Eintrag ändern — sonst laden Absender die alte Policy aus dem Cache.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band band-tint" id="vergleich">
+    <div class="wrap">
+      <p class="kicker"><span class="num">05</span> Vergleich</p>
+      <h2>MTA-STS oder DANE?</h2>
+      <p class="intro">Beide schützen den Transportweg, setzen aber an unterschiedlichen Vertrauensankern an. Sie schließen sich nicht aus — im Gegenteil.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Vergleich von MTA-STS und DANE für SMTP</caption>
+          <thead>
+            <tr><th scope="col"></th><th scope="col">MTA-STS</th><th scope="col">DANE für SMTP</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Standard</th><td>RFC 8461</td><td>RFC 7672</td></tr>
+            <tr><th scope="row">Vertrauensanker</th><td>Öffentliche PKI über HTTPS</td><td>DNSSEC-signierte Zone</td></tr>
+            <tr><th scope="row">Voraussetzung</th><td>HTTPS auf <code>mta-sts.</code> plus zwei TXT-Einträge</td><td>DNSSEC und TLSA-Einträge pro MX-Host</td></tr>
+            <tr><th scope="row">Policy-Ort</th><td>Textdatei unter <code>/.well-known/mta-sts.txt</code></td><td>TLSA-Record unter <code>_25._tcp.&lt;mx&gt;</code></td></tr>
+            <tr><th scope="row">Berichte</th><td>TLS-RPT (RFC 8460)</td><td>TLS-RPT (RFC 8460)</td></tr>
+            <tr><th scope="row">Unterstützung</th><td>Breit: Gmail, Exchange Online, Yahoo, mailbox.org</td><td>Vor allem im deutschsprachigen Raum und bei DNSSEC-affinen Providern</td></tr>
+            <tr><th scope="row">Typische Hürde</th><td>Policy-Hosting und Cache-Verhalten</td><td>DNSSEC-Delegation und Schlüsselrotation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="table-note">Wenn DNSSEC vorhanden ist, ist DANE die technisch stärkere Bindung: Sie hängt nicht von der Zertifizierungsstelle ab. MTA-STS wirkt dagegen auch bei Absendern ohne DNSSEC-Validierung. Wer beides kann, sollte beides veröffentlichen.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="brand-line">schiller<span class="brand-dot">.</span>engineer</p>
+      <p class="foot-text">DNS, Mail und Sicherheitsarchitektur. Diese Seite dokumentiert die eigene Konfiguration — und lässt sich als Beispiel verwenden.</p>
+    </div>
+    <div>
+      <p class="mono-label">Quellen</p>
+      <ul class="foot-links" role="list">
+        <li><a href="https://www.rfc-editor.org/rfc/rfc8461.html" target="_blank" rel="noopener">RFC 8461 — MTA-STS</a></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc8460.html" target="_blank" rel="noopener">RFC 8460 — TLS-RPT</a></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc7672.html" target="_blank" rel="noopener">RFC 7672 — DANE für SMTP</a></li>
+        <li><a href="https://learn.microsoft.com/en-us/purview/enhancing-mail-flow-with-mta-sts" target="_blank" rel="noopener">Microsoft 365: MTA-STS</a></li>
+        <li><a href="https://support.google.com/a/answer/9261504" target="_blank" rel="noopener">Google Workspace: MTA-STS</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="mono-label">Direkt</p>
+      <ul class="foot-links" role="list">
+        <li><a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener">Policy-Datei</a></li>
+        <li><a href="mailto:postmaster@schiller.engineer">postmaster@schiller.engineer</a></li>
+      </ul>
+      <p class="foot-meta">Kein Tracking, keine Cookies, keine externen Skripte. Schriften werden lokal ausgeliefert. Der Domain-Check fragt erst auf Klick öffentliche DNS-Server ab.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
