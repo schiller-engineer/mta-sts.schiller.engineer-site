@@ -16,7 +16,7 @@
 <link rel="preload" href="fonts/switzer-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"TechArticle","headline":"MTA-STS für schiller.engineer","about":["MTA-STS","RFC 8461","TLS-RPT","RFC 8460","SMTP","E-Mail-Sicherheit"],"inLanguage":"de","url":"https://schiller.engineer/","author":{"@type":"Organization","name":"schiller.engineer","url":"https://schiller.engineer/"}}
+{"@context":"https://schema.org","@type":"TechArticle","headline":"MTA-STS für schiller.engineer","about":["MTA-STS","RFC 8461","TLS-RPT","RFC 8460","SMTP","E-Mail-Sicherheit"],"inLanguage":"de","url":"https://mta-sts.schiller.engineer/","author":{"@type":"Organization","name":"mta-sts.schiller.engineer","url":"https://schiller.engineer/"}}
 </script>
 </head>
 <body>
@@ -55,7 +55,7 @@
     <aside class="status-card" aria-label="Status dieser Domain">
       <div class="status-card-head">
         <span class="mono-label">Status</span>
-        <span class="mono-label">schiller.engineer</span>
+        <span class="mono-label"></span>
       </div>
       <dl class="status-list">
         <div>
@@ -114,15 +114,14 @@
           <span class="pipe-num">1</span>
           <h3>Discovery per DNS</h3>
           <p>Ein TXT-Eintrag unter <code>_mta-sts</code> zeigt sendenden Servern, dass eine Policy existiert. Die <code>id</code> fungiert als Versionsstempel.</p>
-          <pre class="code"><code>_mta-sts.schiller.engineer.  TXT
+          <pre class="code"><code>_mta-sts..  TXT
 "v=STSv1; id=20261207222042Z"</code></pre>
         </li>
         <li class="pipe-step">
           <span class="pipe-num">2</span>
           <h3>Policy per HTTPS</h3>
           <p>Die Datei liegt unter einer festen URL und wird mit einem öffentlich vertrauten Zertifikat ausgeliefert — hier über GitHub Pages.</p>
-          <pre class="code"><code>https://mta-sts.schiller.engineer
-  /.well-known/mta-sts.txt</code></pre>
+          <pre class="code"><code>https://mta-sts.schiller.engineer/.well-known/mta-sts.txt</code></pre>
         </li>
         <li class="pipe-step">
           <span class="pipe-num">3</span>
