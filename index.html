@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTA-STS — schiller.engineer</title>
 <meta name="description" content="Wie schiller.engineer seinen Mailtransport mit MTA-STS (RFC 8461) und TLS-Reporting (RFC 8460) absichert — mit Live-Prüfung für jede Domain.">
-<meta name="author" content="schiller.engineer">
+<meta name="author" content="Sascha Schiller">
 <meta property="og:type" content="article">
 <meta property="og:title" content="MTA-STS — Ihre Mail ist verschlüsselt. Meistens.">
 <meta property="og:description" content="MTA-STS für schiller.engineer: Policy-Datei, DNS-Einträge und ein Live-Check für beliebige Domains.">
@@ -60,7 +60,7 @@
       <dl class="status-list">
         <div>
           <dt>Policy-Modus</dt>
-          <dd><span class="chip chip-warn">testing</span></dd>
+          <dd><span class="chip chip-ok">enforce</span></dd>
         </div>
         <div>
           <dt>Erlaubte MX-Hosts</dt>
@@ -80,10 +80,10 @@
         </div>
         <div>
           <dt>DMARC</dt>
-          <dd><span class="chip chip-ok">quarantine</span></dd>
+          <dd><span class="chip chip-ok">reject</span></dd>
         </div>
       </dl>
-      <p class="status-note">Stand 9. Dezember 2026. Der Modus <code>testing</code> meldet Probleme, blockiert aber noch keine Zustellung.</p>
+      <p class="status-note">Stand 10. Dezember 2026. Der Modus <code>enforce</code> meldet Probleme und stellt die Übertragung über TLS sicher.</p>
     </aside>
   </section>
 
@@ -107,7 +107,7 @@
     <div class="wrap">
       <p class="kicker"><span class="num">02</span> Aufbau</p>
       <h2>Zwei Bausteine, ein Versprechen</h2>
-      <p class="intro">MTA-STS besteht aus einem DNS-Eintrag und einer Textdatei. Der Eintrag sagt, dass es eine Policy gibt. Die Datei sagt, was gilt.</p>
+      <p class="intro">MTA-STS besteht aus einem DNS-Eintrag und einer Textdatei. Der Eintrag sagt, dass es eine Policy gibt. Die Policy-Datei sagt, was gilt.</p>
 
       <ol class="pipeline" role="list">
         <li class="pipe-step">
@@ -140,7 +140,7 @@ mx: mxext4.mailbox.org</code></pre>
           <button class="copy" type="button" data-copy="policy">Kopieren</button>
         </div>
         <pre class="code code-lg" id="policy"><code>version: STSv1
-mode: testing
+mode: enforce
 mx: mxext1.mailbox.org
 mx: mxext2.mailbox.org
 mx: mxext3.mailbox.org
