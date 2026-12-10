@@ -154,11 +154,11 @@ max_age: 86400</code></pre>
           <h3 class="mono">mode: none</h3>
           <p>MTA-STS ist abgeschaltet. Absender behandeln die Domain wie jede andere.</p>
         </article>
-        <article class="mode mode-current">
+        <article class="mode">
           <h3 class="mono">mode: testing</h3>
           <p>Verstöße werden über TLS-RPT gemeldet, die Mail wird trotzdem zugestellt. Der sichere Weg, um Fehlkonfigurationen zu finden.</p>
         </article>
-        <article class="mode">
+        <article class="mode mode-current">
           <h3 class="mono">mode: enforce <span class="chip chip-ok">aktiv</span></h3>
           <p>Zustellung nur an gelistete MX-Hosts, nur per TLS, nur mit passendem Zertifikat. Das eigentliche Ziel.</p>
         </article>
