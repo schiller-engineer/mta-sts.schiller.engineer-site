@@ -1,265 +1,1433 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MTA-STS — schiller.engineer</title>
-<meta name="description" content="Wie schiller.engineer seinen Mailtransport mit MTA-STS (RFC 8461) und TLS-Reporting (RFC 8460) absichert — mit Live-Prüfung für jede Domain.">
-<meta name="author" content="Sascha Schiller">
-<meta property="og:type" content="article">
-<meta property="og:title" content="MTA-STS — Ihre Mail ist verschlüsselt. Meistens.">
-<meta property="og:description" content="MTA-STS für schiller.engineer: Policy-Datei, DNS-Einträge und ein Live-Check für beliebige Domains.">
-<meta property="og:locale" content="de_DE">
-<meta name="theme-color" content="#f2efe6">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314160f'/%3E%3Cpath d='M7 12l9 6 9-6' stroke='%23f2efe6' stroke-width='2' fill='none'/%3E%3Crect x='7' y='9' width='18' height='14' stroke='%23f2efe6' stroke-width='2' fill='none'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/switzer-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"TechArticle","headline":"MTA-STS für schiller.engineer","about":["MTA-STS","RFC 8461","TLS-RPT","RFC 8460","SMTP","E-Mail-Sicherheit"],"inLanguage":"de","url":"https://mta-sts.schiller.engineer/","author":{"@type":"Organization","name":"mta-sts.schiller.engineer","url":"https://schiller.engineer/"}}
-</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Primäre SEO-Meta-Tags -->
+  <title>MTA-STS — schiller.engineer | SMTP MTA Strict Transport Security (RFC 8461)</title>
+  <meta name="description" content="MTA-STS-Policy, TLS-Reporting (RFC 8460), Live-DNS-Check, 5-Schritte-Einführung und Vergleich mit DANE für SMTP auf schiller.engineer." />
+  <meta name="keywords" content="MTA-STS, RFC 8461, RFC 8460, TLS-RPT, DANE, SMTP, STARTTLS, DNSSEC, schiller.engineer, Sascha Schiller, Mail Security" />
+  <meta name="author" content="Sascha Schiller" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <link rel="canonical" href="https://mta-sts.schiller.engineer/" />
+
+  <!-- Open Graph / Social Media -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="schiller.engineer" />
+  <meta property="og:title" content="MTA-STS — schiller.engineer | SMTP MTA Strict Transport Security" />
+  <meta property="og:description" content="Diese Domain nimmt dem Absender die Entscheidung ab: MTA-STS schreibt vor, an welche Server zugestellt wird — und dass es nur verschlüsselt geht." />
+  <meta property="og:url" content="https://mta-sts.schiller.engineer/" />
+  <meta property="og:image" content="https://schiller.engineer/bimi.svg" />
+  <meta property="og:image:type" content="image/svg+xml" />
+  <meta property="og:image:width" content="1000" />
+  <meta property="og:image:height" content="1000" />
+  <meta property="og:image:alt" content="Geometrisches S-Monogramm von schiller.engineer" />
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="MTA-STS — schiller.engineer" />
+  <meta name="twitter:description" content="SMTP MTA Strict Transport Security (RFC 8461), TLS-Reporting und Live-Check." />
+  <meta name="twitter:image" content="https://schiller.engineer/bimi.svg" />
+  <meta name="twitter:image:alt" content="Geometrisches S-Monogramm von schiller.engineer" />
+
+  <!-- Icons & Browser-UI -->
+  <link rel="icon" type="image/svg+xml" href="https://schiller.engineer/bimi.svg" />
+  <link rel="apple-touch-icon" href="https://schiller.engineer/bimi.svg" />
+  <meta name="theme-color" content="#0c1e36" />
+  <meta name="color-scheme" content="light" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Strukturierte Daten (Schema.org JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://mta-sts.schiller.engineer/#website",
+        "url": "https://mta-sts.schiller.engineer/",
+        "name": "MTA-STS — schiller.engineer",
+        "description": "Dokumentation und Live-Check für SMTP MTA Strict Transport Security (RFC 8461) und TLS-Reporting (RFC 8460).",
+        "inLanguage": "de-DE"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://mta-sts.schiller.engineer/#article",
+        "headline": "SMTP MTA Strict Transport Security (MTA-STS) im enforce-Modus",
+        "url": "https://mta-sts.schiller.engineer/",
+        "author": {
+          "@type": "Person",
+          "name": "Sascha Schiller",
+          "url": "https://schiller.engineer/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "schiller.engineer",
+          "url": "https://schiller.engineer/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://schiller.engineer/bimi.svg"
+          }
+        },
+        "dateModified": "2026-12-10"
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-code: #0c1e36;
+      --ink-primary: #0c1e36;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --ink-on-dark: #f8fafc;
+      --accent: #008989;
+      --accent-soft: rgba(0, 137, 137, 0.1);
+      --border-hairline: #e2e8f0;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--ink-primary);
+      color: #ffffff;
+      padding: 0.5rem 1rem;
+      z-index: 100;
+      font-size: 0.875rem;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
+      top: 1rem;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: rgba(248, 250, 252, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 4.25rem;
+      padding: 0.5rem 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+
+    .brand img {
+      width: 1.9rem;
+      height: 1.9rem;
+      display: block;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.15rem;
+      font-size: 0.88rem;
+    }
+
+    nav a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    nav a:hover {
+      color: var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 4rem 0 3.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid rgba(0, 137, 137, 0.25);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .badge::before {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background-color: var(--accent);
+    }
+
+    .rfc-meta {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .lead {
+      font-size: 1.02rem;
+      color: var(--ink-secondary);
+      margin-bottom: 1.65rem;
+      max-width: 56ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.62rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--ink-primary);
+      color: #ffffff;
+      border: 1px solid var(--ink-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-ghost-sm {
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+      padding: 0.32rem 0.65rem;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      border-radius: 5px;
+    }
+
+    .btn-ghost-sm:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Status Card */
+    .status-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 1.35rem;
+      box-shadow: 0 1px 2px rgba(12, 30, 54, 0.04);
+    }
+
+    .status-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .status-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+    }
+
+    .status-domain {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--ink-primary);
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .kv-item {
+      border-bottom: 1px dashed var(--border-hairline);
+      padding-bottom: 0.45rem;
+    }
+
+    .kv-k {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .kv-v {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .kv-v.accent {
+      color: var(--accent);
+    }
+
+    .status-note {
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+    }
+
+    .status-note code {
+      font-family: var(--font-mono);
+      background-color: var(--accent-soft);
+      color: var(--ink-primary);
+      padding: 0.05rem 0.3rem;
+      border-radius: 4px;
+    }
+
+    /* Sections */
+    section {
+      padding: 3.5rem 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-num {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.35rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      margin-bottom: 0.45rem;
+      color: var(--ink-primary);
+    }
+
+    p + p {
+      margin-top: 0.75rem;
+    }
+
+    .prose {
+      color: var(--ink-secondary);
+      font-size: 0.96rem;
+    }
+
+    .prose a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .prose a:hover {
+      text-decoration: underline;
+    }
+
+    .split-why {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 1.75rem;
+      align-items: start;
+      margin-top: 0.75rem;
+    }
+
+    blockquote {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 1.35rem;
+    }
+
+    blockquote p {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-top: 0;
+    }
+
+    blockquote footer {
+      margin-top: 0.65rem;
+      padding: 0;
+      border: none;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    /* Cards & Steps */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.15rem;
+      margin-top: 1.25rem;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.65rem;
+      height: 1.65rem;
+      border-radius: 6px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+    }
+
+    pre {
+      margin-top: 0.7rem;
+      background-color: var(--bg-code);
+      color: var(--ink-on-dark);
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .policy-box {
+      margin-top: 1.35rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .policy-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .policy-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .policy-source {
+      margin-top: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .policy-source a {
+      color: var(--accent);
+      text-decoration: none;
+      font-family: var(--font-mono);
+    }
+
+    .policy-source a:hover {
+      text-decoration: underline;
+    }
+
+    /* Live Check */
+    .check-panel {
+      margin-top: 1.25rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 1.35rem;
+    }
+
+    .check-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .domain-input-group {
+      flex: 1 1 260px;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      background-color: var(--bg-page);
+      overflow: hidden;
+    }
+
+    .domain-prefix {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      padding: 0.62rem 0.65rem;
+      border-right: 1px solid var(--border-hairline);
+      user-select: none;
+    }
+
+    .domain-input-group input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0.62rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--ink-primary);
+      outline: none;
+    }
+
+    .domain-input-group:focus-within {
+      border-color: var(--accent);
+    }
+
+    .check-hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin-bottom: 1rem;
+    }
+
+    .check-output {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .check-output pre {
+      margin-top: 0.5rem;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-right: 0.4rem;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Steps list */
+    .steps-list {
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: 2.5rem 1fr;
+      gap: 0.85rem;
+      align-items: start;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+    }
+
+    .step-index {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-radius: 6px;
+      padding: 0.25rem 0;
+      text-align: center;
+    }
+
+    .step-row p {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      margin-top: 0.2rem;
+    }
+
+    .step-row code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      padding: 0.05rem 0.3rem;
+      border-radius: 4px;
+      color: var(--ink-primary);
+    }
+
+    /* Comparison table */
+    .table-wrap {
+      margin-top: 1.25rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th,
+    td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink-primary);
+      background-color: var(--bg-page);
+    }
+
+    td {
+      color: var(--ink-secondary);
+    }
+
+    td:first-child {
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .takeaway {
+      margin-top: 1.15rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-left: 4px solid var(--ink-primary);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Legal sections */
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .legal-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 1.35rem;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .legal-box p + p,
+    .legal-box ul + p,
+    .legal-box p + h3,
+    .legal-box ul + h3 {
+      margin-top: 0.85rem;
+    }
+
+    .legal-box ul {
+      margin-top: 0.4rem;
+      padding-left: 1.15rem;
+    }
+
+    .legal-box li + li {
+      margin-top: 0.25rem;
+    }
+
+    .legal-box a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .legal-box a:hover {
+      text-decoration: underline;
+    }
+
+    /* Site Footer */
+    footer.site-footer {
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-hairline);
+      padding: 2.5rem 0 2rem;
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 1.5rem;
+      padding-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 0.45rem;
+    }
+
+    .footer-brand img {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+
+    .footer-col h4 {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 0.55rem;
+    }
+
+    .footer-col ul {
+      list-style: none;
+    }
+
+    .footer-col li + li {
+      margin-top: 0.3rem;
+    }
+
+    .footer-col a {
+      color: var(--ink-primary);
+      text-decoration: none;
+    }
+
+    .footer-col a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      padding-top: 1.25rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 820px) {
+      .hero-grid,
+      .split-why,
+      .grid-3,
+      .legal-grid,
+      .footer-top {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        gap: 0.8rem;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
 </head>
 <body>
-<a class="skip" href="#main">Zum Inhalt springen</a>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
 
-<header class="site-head">
-  <div class="head-inner">
-    <a class="brand" href="#top">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1"/><path d="M3 6.5l9 6 9-6"/></svg>
-      <span>schiller<span class="brand-dot">.</span>engineer</span>
-    </a>
-    <nav class="nav" aria-label="Abschnitte">
-      <a href="#warum">Warum</a>
-      <a href="#aufbau">Aufbau</a>
-      <a href="#pruefen">Prüfen</a>
-      <a href="#einfuehrung">Einführung</a>
-      <a href="#vergleich">Vergleich</a>
-    </nav>
-    <p class="head-status"><span class="pulse" aria-hidden="true"></span>Policy aktiv</p>
-  </div>
-</header>
-
-<main id="main">
-
-  <section class="hero" id="top">
-    <div class="hero-copy">
-      <p class="kicker">RFC 8461 · SMTP MTA Strict Transport Security</p>
-      <h1>Ihre Mail ist<br>verschlüsselt.<br><em>Meistens.</em></h1>
-      <p class="lead">Solange niemand die Aushandlung stört. Diese Domain nimmt dem Absender die Entscheidung ab: MTA-STS schreibt vor, an welche Server zugestellt wird — und dass es nur verschlüsselt geht.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#pruefen">Domain prüfen</a>
-        <a class="btn btn-ghost" href="#aufbau">So ist es gebaut</a>
-      </div>
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <img src="https://schiller.engineer/bimi.svg" alt="schiller.engineer Logo" />
+        <span>schiller.engineer</span>
+      </a>
+      <nav aria-label="Hauptnavigation">
+        <a href="#warum">Warum</a>
+        <a href="#aufbau">Aufbau</a>
+        <a href="#pruefen">Prüfen</a>
+        <a href="#einfuehrung">Einführung</a>
+        <a href="#vergleich">Vergleich</a>
+      </nav>
     </div>
+  </header>
 
-    <aside class="status-card" aria-label="Status dieser Domain">
-      <div class="status-card-head">
-        <span class="mono-label">Status</span>
-        <span class="mono-label">SCHILLER.ENGINEER</span>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <div class="status-row">
+            <span class="badge">Policy aktiv</span>
+            <span class="rfc-meta">RFC 8461 · SMTP MTA Strict Transport Security</span>
+          </div>
+          <h1>Ihre Mail ist verschlüsselt. <em>Meistens.</em></h1>
+          <p class="lead">
+            Solange niemand die Aushandlung stört. Diese Domain nimmt dem Absender die Entscheidung ab:
+            MTA-STS schreibt vor, an welche Server zugestellt wird — und dass es nur verschlüsselt geht.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#pruefen">Domain prüfen</a>
+            <a class="btn btn-secondary" href="#aufbau">So ist es gebaut</a>
+          </div>
+        </div>
+
+        <aside class="status-card" aria-label="Aktueller MTA-STS-Status für schiller.engineer">
+          <div class="status-head">
+            <span class="status-label">Status</span>
+            <span class="status-domain">SCHILLER.ENGINEER</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-item">
+              <dt class="kv-k">Policy-Modus</dt>
+              <dd class="kv-v accent">enforce</dd>
+            </div>
+            <div class="kv-item">
+              <dt class="kv-k">Erlaubte MX-Hosts</dt>
+              <dd class="kv-v">4 × mailbox.org</dd>
+            </div>
+            <div class="kv-item">
+              <dt class="kv-k">TLS-Reporting</dt>
+              <dd class="kv-v accent">aktiv</dd>
+            </div>
+            <div class="kv-item">
+              <dt class="kv-k">max_age</dt>
+              <dd class="kv-v">86400 s</dd>
+            </div>
+            <div class="kv-item">
+              <dt class="kv-k">Policy-ID</dt>
+              <dd class="kv-v">20261214004100Z</dd>
+            </div>
+            <div class="kv-item">
+              <dt class="kv-k">DMARC</dt>
+              <dd class="kv-v accent">reject</dd>
+            </div>
+          </dl>
+          <p class="status-note">
+            Stand 10. Dezember 2026. Der Modus <code>enforce</code> meldet Probleme und stellt die Übertragung über TLS sicher.
+          </p>
+        </aside>
       </div>
-      <dl class="status-list">
-        <div>
-          <dt>Policy-Modus</dt>
-          <dd><span class="chip chip-ok">enforce</span></dd>
-        </div>
-        <div>
-          <dt>Erlaubte MX-Hosts</dt>
-          <dd class="mono">4 × mailbox.org</dd>
-        </div>
-        <div>
-          <dt>TLS-Reporting</dt>
-          <dd><span class="chip chip-ok">aktiv</span></dd>
-        </div>
-        <div>
-          <dt>max_age</dt>
-          <dd class="mono">86400 s</dd>
-        </div>
-        <div>
-          <dt>Policy-ID</dt>
-          <dd class="mono small">20261214004100Z</dd>
-        </div>
-        <div>
-          <dt>DMARC</dt>
-          <dd><span class="chip chip-ok">reject</span></dd>
-        </div>
-      </dl>
-      <p class="status-note">Stand 10. Dezember 2026. Der Modus <code>enforce</code> meldet Probleme und stellt die Übertragung über TLS sicher.</p>
-    </aside>
-  </section>
+    </section>
 
-  <section class="band" id="warum">
-    <div class="wrap grid-2">
-      <div>
-        <p class="kicker"><span class="num">01</span> Das Problem</p>
+    <section id="warum">
+      <div class="container">
+        <span class="section-num">01 · Das Problem</span>
         <h2>Ein Downgrade ist kein Einbruch</h2>
-        <p>SMTP verschlüsselt opportunistisch. Bietet der Empfänger STARTTLS an, wird verschlüsselt. Bietet er es nicht an — oder entfernt ein Angreifer den Befehl aus der Verbindung —, geht die Nachricht im Klartext raus. Der Absender merkt davon nichts, denn die Mail kommt ja an.</p>
-        <p>Genau diese Lücke schließt MTA-STS. Die Domain veröffentlicht, welche Mailserver für sie zuständig sind und dass TLS mit einem gültigen Zertifikat Pflicht ist. Unterstützt der Absender die Policy, darf er nicht mehr auf eine schwächere Verbindung ausweichen.</p>
-        <p class="footnote">Grundlage: <a href="https://www.rfc-editor.org/rfc/rfc8461.html" target="_blank" rel="noopener">RFC 8461</a> für MTA-STS, <a href="https://www.rfc-editor.org/rfc/rfc8460.html" target="_blank" rel="noopener">RFC 8460</a> für TLS-Reporting, <a href="https://www.rfc-editor.org/rfc/rfc3207.html" target="_blank" rel="noopener">RFC 3207</a> für STARTTLS.</p>
+        <div class="split-why">
+          <div class="prose">
+            <p>
+              SMTP verschlüsselt opportunistisch. Bietet der Empfänger STARTTLS an, wird verschlüsselt.
+              Bietet er es nicht an — oder entfernt ein Angreifer den Befehl aus der Verbindung —, geht die
+              Nachricht im Klartext raus. Der Absender merkt davon nichts, denn die Mail kommt ja an.
+            </p>
+            <p>
+              Genau diese Lücke schließt MTA-STS. Die Domain veröffentlicht, welche Mailserver für sie
+              zuständig sind und dass TLS mit einem gültigen Zertifikat Pflicht ist. Unterstützt der
+              Absender die Policy, darf er nicht mehr auf eine schwächere Verbindung ausweichen.
+            </p>
+            <p>
+              Grundlage:
+              <a href="https://datatracker.ietf.org/doc/html/rfc8461" target="_blank" rel="noopener noreferrer">RFC 8461</a> für MTA-STS,
+              <a href="https://datatracker.ietf.org/doc/html/rfc8460" target="_blank" rel="noopener noreferrer">RFC 8460</a> für TLS-Reporting,
+              <a href="https://datatracker.ietf.org/doc/html/rfc3207" target="_blank" rel="noopener noreferrer">RFC 3207</a> für STARTTLS.
+            </p>
+          </div>
+          <blockquote>
+            <p>„Der Angreifer muss nichts entschlüsseln. Er muss nur dafür sorgen, dass gar nicht erst verschlüsselt wird.“</p>
+            <footer>Warum opportunistisches TLS allein kein Schutz ist</footer>
+          </blockquote>
+        </div>
       </div>
-      <figure class="pullquote">
-        <blockquote>„Der Angreifer muss nichts entschlüsseln. Er muss nur dafür sorgen, dass gar nicht erst verschlüsselt wird.“</blockquote>
-        <figcaption>Warum opportunistisches TLS allein kein Schutz ist</figcaption>
-      </figure>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-tint" id="aufbau">
-    <div class="wrap">
-      <p class="kicker"><span class="num">02</span> Aufbau</p>
-      <h2>Zwei Bausteine, ein Versprechen</h2>
-      <p class="intro">MTA-STS besteht aus einem DNS-Eintrag und einer Textdatei. Der Eintrag sagt, dass es eine Policy gibt. Die Policy-Datei sagt, was gilt.</p>
+    <section id="aufbau">
+      <div class="container">
+        <span class="section-num">02 · Aufbau</span>
+        <h2>Zwei Bausteine, ein Versprechen</h2>
+        <p class="prose">
+          MTA-STS besteht aus einem DNS-Eintrag und einer Textdatei. Der Eintrag sagt, dass es eine Policy gibt.
+          Die Policy-Datei sagt, was gilt.
+        </p>
 
-      <ol class="pipeline" role="list">
-        <li class="pipe-step">
-          <span class="pipe-num">1</span>
-          <h3>Discovery per DNS</h3>
-          <p>Ein TXT-Eintrag unter <code>_mta-sts</code> zeigt sendenden Servern, dass eine Policy existiert. Die <code>id</code> fungiert als Versionsstempel.</p>
-          <pre class="code"><code>_mta-sts.schiller.engineer. TXT "v=STSv1; id=20261214004100Z"</code></pre>
-        </li>
-        <li class="pipe-step">
-          <span class="pipe-num">2</span>
-          <h3>Policy per HTTPS</h3>
-          <p>Die Datei liegt unter einer festen URL und wird mit einem öffentlich vertrauten Zertifikat ausgeliefert — hier über GitHub Pages.</p>
-          <pre class="code"><code>https://mta-sts.schiller.engineer/.well-known/mta-sts.txt</code></pre>
-        </li>
-        <li class="pipe-step">
-          <span class="pipe-num">3</span>
-          <h3>Zustellung nur per TLS</h3>
-          <p>Der Absender prüft Zertifikat und Hostname gegen die erlaubten MX-Hosts. Ohne gültige Verbindung wird nicht zugestellt — abhängig vom Modus.</p>
-          <pre class="code"><code>mx: mxext1.mailbox.org
+        <div class="grid-3">
+          <article class="card">
+            <div class="step-num">1</div>
+            <h3>Discovery per DNS</h3>
+            <p>
+              Ein TXT-Eintrag unter <code>_mta-sts</code> zeigt sendenden Servern, dass eine Policy existiert.
+              Die <code>id</code> fungiert als Versionsstempel.
+            </p>
+            <pre>_mta-sts.schiller.engineer. TXT "v=STSv1; id=20261214004100Z"</pre>
+          </article>
+
+          <article class="card">
+            <div class="step-num">2</div>
+            <h3>Policy per HTTPS</h3>
+            <p>
+              Die Datei liegt unter einer festen URL und wird mit einem öffentlich vertrauten Zertifikat
+              ausgeliefert — hier über GitHub Pages.
+            </p>
+            <pre>https://mta-sts.schiller.engineer/.well-known/mta-sts.txt</pre>
+          </article>
+
+          <article class="card">
+            <div class="step-num">3</div>
+            <h3>Zustellung nur per TLS</h3>
+            <p>
+              Der Absender prüft Zertifikat und Hostname gegen die erlaubten MX-Hosts. Ohne gültige
+              Verbindung wird nicht zugestellt — abhängig vom Modus.
+            </p>
+            <pre>mx: mxext1.mailbox.org
 mx: mxext2.mailbox.org
 mx: mxext3.mailbox.org
-mx: mxext4.mailbox.org</code></pre>
-        </li>
-      </ol>
-
-      <div class="policy-block">
-        <div class="policy-head">
-          <span class="mono-label">Live · mta-sts.txt</span>
-          <button class="copy" type="button" data-copy="policy">Kopieren</button>
+mx: mxext4.mailbox.org</pre>
+          </article>
         </div>
-        <pre class="code code-lg" id="policy"><code>version: STSv1
+
+        <div class="policy-box">
+          <div class="policy-head">
+            <span class="policy-title">Live · mta-sts.txt</span>
+            <button class="btn-ghost-sm" type="button" id="copy-policy-btn">Kopieren</button>
+          </div>
+          <pre id="policy-code">version: STSv1
 mode: enforce
 mx: mxext1.mailbox.org
 mx: mxext2.mailbox.org
 mx: mxext3.mailbox.org
 mx: mxext4.mailbox.org
-max_age: 86400</code></pre>
-        <p class="policy-foot">Quelle: <a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener">mta-sts.schiller.engineer/.well-known/mta-sts.txt</a></p>
-      </div>
-
-      <div class="modes">
-        <article class="mode">
-          <h3 class="mono">mode: none</h3>
-          <p>MTA-STS ist abgeschaltet. Absender behandeln die Domain wie jede andere.</p>
-        </article>
-        <article class="mode">
-          <h3 class="mono">mode: testing</h3>
-          <p>Verstöße werden über TLS-RPT gemeldet, die Mail wird trotzdem zugestellt. Der sichere Weg, um Fehlkonfigurationen zu finden.</p>
-        </article>
-        <article class="mode mode-current">
-          <h3 class="mono">mode: enforce <span class="chip chip-ok">aktiv</span></h3>
-          <p>Zustellung nur an gelistete MX-Hosts, nur per TLS, nur mit passendem Zertifikat. Das eigentliche Ziel.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band-dark" id="pruefen">
-    <div class="wrap">
-      <p class="kicker"><span class="num">03</span> Live-Check</p>
-      <h2>Prüfen Sie eine Domain</h2>
-      <p class="intro">Der Check läuft vollständig in Ihrem Browser über einen öffentlichen DNS-over-HTTPS-Endpunkt. Es werden keine Daten an diese Seite übertragen.</p>
-
-      <form class="checker" id="checker" novalidate>
-        <label class="sr-only" for="domain">Domain</label>
-        <div class="checker-field">
-          <span class="checker-prefix" aria-hidden="true">https://</span>
-          <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" spellcheck="false" value="schiller.engineer" aria-describedby="checker-hint">
-          <button type="submit" class="btn btn-accent" id="check-btn">Prüfen</button>
+max_age: 86400</pre>
+          <div class="policy-source">
+            Quelle: <a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener noreferrer">mta-sts.schiller.engineer/.well-known/mta-sts.txt</a>
+          </div>
         </div>
-        <p class="checker-hint" id="checker-hint">Auch mit Subdomain, z. B. <button type="button" class="linkish" data-fill="mailbox.org">mailbox.org</button> oder <button type="button" class="linkish" data-fill="gmail.com">gmail.com</button>.</p>
-      </form>
 
-      <div class="result" id="result" aria-live="polite" aria-busy="false">
-        <p class="result-idle">Noch keine Abfrage gestartet.</p>
+        <div class="grid-3">
+          <article class="card">
+            <h3>mode: none</h3>
+            <p>MTA-STS ist abgeschaltet. Absender behandeln die Domain wie jede andere.</p>
+          </article>
+          <article class="card">
+            <h3>mode: testing</h3>
+            <p>
+              Verstöße werden über TLS-RPT gemeldet, die Mail wird trotzdem zugestellt. Der sichere Weg,
+              um Fehlkonfigurationen zu finden.
+            </p>
+          </article>
+          <article class="card">
+            <h3>mode: enforce aktiv</h3>
+            <p>
+              Zustellung nur an gelistete MX-Hosts, nur per TLS, nur mit passendem Zertifikat. Das eigentliche Ziel.
+            </p>
+          </article>
+        </div>
       </div>
-      <p class="checker-foot">Der Check liest die DNS-Einträge und, sofern der Webserver es erlaubt, die Policy-Datei. Die Zertifikatsprüfung der MX-Server übernimmt Ihr Mailserver.</p>
-    </div>
-  </section>
+    </section>
 
-  <section class="band" id="einfuehrung">
-    <div class="wrap grid-2 grid-2-wide">
-      <div>
-        <p class="kicker"><span class="num">04</span> Einführung</p>
+    <section id="pruefen">
+      <div class="container">
+        <span class="section-num">03 · Live-Check</span>
+        <h2>Prüfen Sie eine Domain</h2>
+        <p class="prose">
+          Der Check läuft vollständig in Ihrem Browser über einen öffentlichen DNS-over-HTTPS-Endpunkt.
+          Es werden keine Daten an diese Seite übertragen.
+        </p>
+
+        <div class="check-panel">
+          <form class="check-form" id="mta-sts-check-form">
+            <div class="domain-input-group">
+              <span class="domain-prefix">https://</span>
+              <input
+                type="text"
+                id="domain-input"
+                name="domain"
+                value="schiller.engineer"
+                placeholder="schiller.engineer"
+                aria-label="Zu prüfende Domain"
+                required
+              />
+            </div>
+            <button class="btn btn-primary" type="submit" id="check-submit-btn">Prüfen</button>
+          </form>
+          <p class="check-hint">Auch mit Subdomain, z. B. mailbox.org oder gmail.com.</p>
+
+          <div class="check-output" id="check-output" aria-live="polite">
+            Noch keine Abfrage gestartet. Der Check liest die DNS-Einträge (<code>_mta-sts.&lt;domain&gt;</code>
+            und <code>_smtp._tls.&lt;domain&gt;</code>) und, sofern der Webserver CORS erlaubt, die Policy-Datei
+            unter <code>https://mta-sts.&lt;domain&gt;/.well-known/mta-sts.txt</code>. Die Zertifikatsprüfung
+            der MX-Server übernimmt Ihr Mailserver.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="einfuehrung">
+      <div class="container">
+        <span class="section-num">04 · Einführung</span>
         <h2>In fünf Schritten zum <em>enforce</em></h2>
-        <p>Der Weg ist bewusst langsam. Erst beobachten, dann erzwingen — sonst sperren Sie sich selbst Mail aus, die über einen legitimen Relay läuft.</p>
+        <p class="prose">
+          Der Weg ist bewusst langsam. Erst beobachten, dann erzwingen — sonst sperren Sie sich selbst Mail aus,
+          die über einen legitimen Relay läuft.
+        </p>
+
+        <div class="steps-list">
+          <div class="step-row">
+            <span class="step-index">1</span>
+            <div>
+              <h3>MX und Zertifikate prüfen</h3>
+              <p>
+                Jeder MX-Host braucht ein gültiges Zertifikat einer öffentlichen CA, das auf den Hostnamen passt.
+                Bei Wildcard- oder Relay-Setups zuerst klären, welche Namen tatsächlich im Zertifikat stehen.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <span class="step-index">2</span>
+            <div>
+              <h3>TLS-Reporting aktivieren</h3>
+              <p>
+                TXT-Eintrag unter <code>_smtp._tls</code> mit einem <code>rua=mailto:…</code>-Ziel. Ab jetzt
+                kommen täglich JSON-Berichte über fehlgeschlagene Verbindungen.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <span class="step-index">3</span>
+            <div>
+              <h3>Policy im Modus <code>testing</code> veröffentlichen</h3>
+              <p>
+                Niedriges <code>max_age</code>, etwa 86400 Sekunden. So reagieren Absender schnell auf Korrekturen.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <span class="step-index">4</span>
+            <div>
+              <h3>Berichte auswerten</h3>
+              <p>
+                Wochenlang beobachten, ob Fehler auftreten. Typische Ursachen: MX-Mismatch nach einem
+                Providerwechsel, abgelaufenes Zertifikat, fehlender Eintrag für einen Relay.
+              </p>
+            </div>
+          </div>
+
+          <div class="step-row">
+            <span class="step-index">5</span>
+            <div>
+              <h3>Auf <code>enforce</code> umstellen</h3>
+              <p>
+                Erst wenn die Berichte sauber sind: Modus wechseln, <code>max_age</code> erhöhen und die
+                <code>id</code> im DNS-Eintrag ändern — sonst laden Absender die alte Policy aus dem Cache.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
-      <ol class="steps" role="list">
-        <li><h3>MX und Zertifikate prüfen</h3><p>Jeder MX-Host braucht ein gültiges Zertifikat einer öffentlichen CA, das auf den Hostnamen passt. Bei Wildcard- oder Relay-Setups zuerst klären, welche Namen tatsächlich im Zertifikat stehen.</p></li>
-        <li><h3>TLS-Reporting aktivieren</h3><p>TXT-Eintrag unter <code>_smtp._tls</code> mit einem <code>rua=mailto:…</code>-Ziel. Ab jetzt kommen täglich JSON-Berichte über fehlgeschlagene Verbindungen.</p></li>
-        <li><h3>Policy im Modus <code>testing</code> veröffentlichen</h3><p>Niedriges <code>max_age</code>, etwa 86400 Sekunden. So reagieren Absender schnell auf Korrekturen.</p></li>
-        <li><h3>Berichte auswerten</h3><p>Wochenlang beobachten, ob Fehler auftreten. Typische Ursachen: MX-Mismatch nach einem Providerwechsel, abgelaufenes Zertifikat, fehlender Eintrag für einen Relay.</p></li>
-        <li><h3>Auf <code>enforce</code> umstellen</h3><p>Erst wenn die Berichte sauber sind: Modus wechseln, <code>max_age</code> erhöhen und die <code>id</code> im DNS-Eintrag ändern — sonst laden Absender die alte Policy aus dem Cache.</p></li>
-      </ol>
-    </div>
-  </section>
+    </section>
 
-  <section class="band band-tint" id="vergleich">
-    <div class="wrap">
-      <p class="kicker"><span class="num">05</span> Vergleich</p>
-      <h2>MTA-STS oder DANE?</h2>
-      <p class="intro">Beide schützen den Transportweg, setzen aber an unterschiedlichen Vertrauensankern an. Sie schließen sich nicht aus — im Gegenteil.</p>
+    <section id="vergleich">
+      <div class="container">
+        <span class="section-num">05 · Vergleich</span>
+        <h2>MTA-STS oder DANE?</h2>
+        <p class="prose">
+          Beide schützen den Transportweg, setzen aber an unterschiedlichen Vertrauensankern an.
+          Sie schließen sich nicht aus — im Gegenteil.
+        </p>
 
-      <div class="table-wrap">
-        <table>
-          <caption class="sr-only">Vergleich von MTA-STS und DANE für SMTP</caption>
-          <thead>
-            <tr><th scope="col"></th><th scope="col">MTA-STS</th><th scope="col">DANE für SMTP</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">Standard</th><td>RFC 8461</td><td>RFC 7672</td></tr>
-            <tr><th scope="row">Vertrauensanker</th><td>Öffentliche PKI über HTTPS</td><td>DNSSEC-signierte Zone</td></tr>
-            <tr><th scope="row">Voraussetzung</th><td>HTTPS auf <code>mta-sts.</code> plus zwei TXT-Einträge</td><td>DNSSEC und TLSA-Einträge pro MX-Host</td></tr>
-            <tr><th scope="row">Policy-Ort</th><td>Textdatei unter <code>/.well-known/mta-sts.txt</code></td><td>TLSA-Record unter <code>_25._tcp.&lt;mx&gt;</code></td></tr>
-            <tr><th scope="row">Berichte</th><td>TLS-RPT (RFC 8460)</td><td>TLS-RPT (RFC 8460)</td></tr>
-            <tr><th scope="row">Unterstützung</th><td>Breit: Gmail, Exchange Online, Yahoo, mailbox.org</td><td>Vor allem im deutschsprachigen Raum und bei DNSSEC-affinen Providern</td></tr>
-            <tr><th scope="row">Typische Hürde</th><td>Policy-Hosting und Cache-Verhalten</td><td>DNSSEC-Delegation und Schlüsselrotation</td></tr>
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Kriterium</th>
+                <th scope="col">MTA-STS</th>
+                <th scope="col">DANE für SMTP</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Standard</td>
+                <td>RFC 8461</td>
+                <td>RFC 7672</td>
+              </tr>
+              <tr>
+                <td>Vertrauensanker</td>
+                <td>Öffentliche PKI über HTTPS</td>
+                <td>DNSSEC-signierte Zone</td>
+              </tr>
+              <tr>
+                <td>Voraussetzung</td>
+                <td>HTTPS auf <code>mta-sts.</code> plus zwei TXT-Einträge</td>
+                <td>DNSSEC und TLSA-Einträge pro MX-Host</td>
+              </tr>
+              <tr>
+                <td>Policy-Ort</td>
+                <td>Textdatei unter <code>/.well-known/mta-sts.txt</code></td>
+                <td>TLSA-Record unter <code>_25._tcp.&lt;mx&gt;</code></td>
+              </tr>
+              <tr>
+                <td>Berichte</td>
+                <td>TLS-RPT (RFC 8460)</td>
+                <td>TLS-RPT (RFC 8460)</td>
+              </tr>
+              <tr>
+                <td>Unterstützung</td>
+                <td>Breit: Gmail, Exchange Online, Yahoo, mailbox.org</td>
+                <td>Vor allem im deutschsprachigen Raum und bei DNSSEC-affinen Providern</td>
+              </tr>
+              <tr>
+                <td>Typische Hürde</td>
+                <td>Policy-Hosting und Cache-Verhalten</td>
+                <td>DNSSEC-Delegation und Schlüsselrotation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          Wenn DNSSEC vorhanden ist, ist DANE die technisch stärkere Bindung: Sie hängt nicht von der
+          Zertifizierungsstelle ab. MTA-STS wirkt dagegen auch bei Absendern ohne DNSSEC-Validierung.
+          Wer beides kann, sollte beides veröffentlichen.
+        </div>
+      </div>
+    </section>
+
+    <section id="impressum">
+      <div class="container">
+        <span class="section-num">Rechtliches</span>
+        <h2>Impressum</h2>
+        <div class="legal-grid">
+          <div class="legal-box">
+            <h3>Verantwortlicher</h3>
+            <p>
+              <strong>Sascha Schiller</strong><br />
+              schiller.engineer<br />
+              Deutschland
+            </p>
+            <p>
+              E-Mail: <a href="mailto:postmaster@schiller.engineer">postmaster@schiller.engineer</a> ·
+              <a href="mailto:sascha@schiller.engineer">sascha@schiller.engineer</a>
+            </p>
+          </div>
+          <div class="legal-box">
+            <h3>Zweck dieser Seite</h3>
+            <p>
+              Technische Dokumentation und Referenz für SMTP MTA Strict Transport Security (RFC 8461)
+              und TLS-Reporting (RFC 8460) der Domain <code>schiller.engineer</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="datenschutz">
+      <div class="container">
+        <span class="section-num">Datenschutz</span>
+        <h2>Datenschutzerklärung</h2>
+        <div class="legal-box">
+          <h3>1. Hosting &amp; Keine Cookies</h3>
+          <p>
+            Diese Seite wird statisch über <strong>GitHub Pages</strong> ausgeliefert. Es werden weder Cookies
+            noch Tracking- oder Analyse-Skripte eingesetzt, und es werden keine externen Schriftarten geladen.
+            Beim Aufruf verarbeitet GitHub technisch erforderliche Verbindungsdaten (wie IP-Adresse und
+            Zugriffszeitpunkt) zur Auslieferung und Sicherheit des Dienstes.
+          </p>
+          <h3>2. Live-Domain-Check &amp; E-Mail</h3>
+          <ul>
+            <li>
+              Der Domain-Check fragt erst auf Klick direkt aus Ihrem Browser über DNS-over-HTTPS
+              (Cloudflare DNS) öffentliche DNS-Einträge ab. Es werden keine Suchanfragen an diese Website übermittelt.
+            </li>
+            <li>
+              Bei einer Kontaktaufnahme per E-Mail werden Ihre Angaben ausschließlich zur Bearbeitung Ihrer
+              Anfrage verwendet.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <img src="https://schiller.engineer/bimi.svg" alt="schiller.engineer Logo" />
+            <span>schiller.engineer</span>
+          </div>
+          <p>
+            DNS, Mail und Sicherheitsarchitektur. Diese Seite dokumentiert die eigene Konfiguration —
+            und lässt sich als Beispiel verwenden.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Quellen</h4>
+          <ul>
+            <li><a href="https://datatracker.ietf.org/doc/html/rfc8461" target="_blank" rel="noopener noreferrer">RFC 8461 — MTA-STS</a></li>
+            <li><a href="https://datatracker.ietf.org/doc/html/rfc8460" target="_blank" rel="noopener noreferrer">RFC 8460 — TLS-RPT</a></li>
+            <li><a href="https://datatracker.ietf.org/doc/html/rfc7672" target="_blank" rel="noopener noreferrer">RFC 7672 — DANE für SMTP</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Direkt</h4>
+          <ul>
+            <li><a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener noreferrer">Policy-Datei</a></li>
+            <li><a href="mailto:postmaster@schiller.engineer">postmaster@schiller.engineer</a></li>
+            <li><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a></li>
+          </ul>
+        </div>
       </div>
 
-      <p class="table-note">Wenn DNSSEC vorhanden ist, ist DANE die technisch stärkere Bindung: Sie hängt nicht von der Zertifizierungsstelle ab. MTA-STS wirkt dagegen auch bei Absendern ohne DNSSEC-Validierung. Wer beides kann, sollte beides veröffentlichen.</p>
+      <div class="footer-bottom">
+        Kein Tracking, keine Cookies, keine externen Skripte. System- und Monospace-Schriften werden lokal
+        verwendet. Der Domain-Check fragt erst auf Klick öffentliche DNS-Server ab.
+      </div>
     </div>
-  </section>
+  </footer>
 
-</main>
+  <script>
+    // Policy kopieren
+    const copyBtn = document.getElementById("copy-policy-btn");
+    const policyCode = document.getElementById("policy-code");
+    if (copyBtn && policyCode) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(policyCode.textContent.trim());
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Kopiert";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+        } catch {
+          copyBtn.textContent = "Fehler";
+        }
+      });
+    }
 
-<footer class="site-foot">
-  <div class="wrap foot-grid">
-    <div>
-      <p class="brand-line">schiller<span class="brand-dot">.</span>engineer</p>
-      <p class="foot-text">DNS, Mail und Sicherheitsarchitektur. Diese Seite dokumentiert die eigene Konfiguration — und lässt sich als Beispiel verwenden.</p>
-    </div>
-    <div>
-      <p class="mono-label">Quellen</p>
-      <ul class="foot-links" role="list">
-        <li><a href="https://www.rfc-editor.org/rfc/rfc8461.html" target="_blank" rel="noopener">RFC 8461 — MTA-STS</a></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc8460.html" target="_blank" rel="noopener">RFC 8460 — TLS-RPT</a></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc7672.html" target="_blank" rel="noopener">RFC 7672 — DANE für SMTP</a></li>
-     </ul>
-    </div>
-    <div>
-      <p class="mono-label">Direkt</p>
-      <ul class="foot-links" role="list">
-        <li><a href="https://mta-sts.schiller.engineer/.well-known/mta-sts.txt" target="_blank" rel="noopener">Policy-Datei</a></li>
-        <li><a href="mailto:postmaster@schiller.engineer">postmaster@schiller.engineer</a></li>
-      </ul>
-      <p class="foot-meta">Kein Tracking, keine Cookies, keine externen Skripte. Schriften werden lokal ausgeliefert. Der Domain-Check fragt erst auf Klick öffentliche DNS-Server ab.</p>
-    </div>
-  </div>
-</footer>
+    // Live-Check über DNS-over-HTTPS (auf Klick im Browser)
+    const form = document.getElementById("mta-sts-check-form");
+    const input = document.getElementById("domain-input");
+    const output = document.getElementById("check-output");
 
-<script src="app.js" defer></script>
+    function sanitizeDomain(raw) {
+      return raw
+        .trim()
+        .replace(/^https?:\/\//i, "")
+        .replace(/\/.*$/, "")
+        .replace(/\.+$/, "")
+        .toLowerCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function queryTxt(name) {
+      const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=TXT`;
+      const res = await fetch(url, { headers: { Accept: "application/dns-json" } });
+      if (!res.ok) throw new Error(`DNS-Abfrage fehlgeschlagen (${res.status})`);
+      const data = await res.json();
+      const answers = Array.isArray(data.Answer) ? data.Answer : [];
+      return answers
+        .filter((a) => a.type === 16 && typeof a.data === "string")
+        .map((a) => a.data.replace(/^"|"$/g, "").replace(/"\s*"/g, ""));
+    }
+
+    if (form && input && output) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const domain = sanitizeDomain(input.value);
+        if (!domain || !domain.includes(".")) {
+          output.innerHTML = `<span class="status-pill">Hinweis</span> Bitte eine gültige Domain eingeben.`;
+          return;
+        }
+        input.value = domain;
+        output.innerHTML = `<span class="status-pill">Läuft</span> Prüfe DNS-Einträge und Policy für <strong>${escapeHtml(domain)}</strong> …`;
+
+        const stsName = `_mta-sts.${domain}`;
+        const tlsRptName = `_smtp._tls.${domain}`;
+        const policyUrl = `https://mta-sts.${domain}/.well-known/mta-sts.txt`;
+
+        try {
+          const [stsRecords, tlsRptRecords] = await Promise.all([
+            queryTxt(stsName),
+            queryTxt(tlsRptName)
+          ]);
+
+          let policyText = null;
+          let policyNote = "";
+          try {
+            const pRes = await fetch(policyUrl, { cache: "no-store" });
+            if (pRes.ok) {
+              policyText = await pRes.text();
+            } else {
+              policyNote = `HTTP ${pRes.status} beim Abruf von ${policyUrl}`;
+            }
+          } catch {
+            policyNote = `Policy unter ${policyUrl} im Browser nicht direkt abrufbar (z. B. fehlender CORS-Header oder nicht vorhanden).`;
+          }
+
+          const stsLine = stsRecords.length
+            ? stsRecords.map((r) => `${stsName}. TXT "${r}"`).join("\n")
+            : `Kein TXT-Eintrag unter ${stsName} gefunden.`;
+
+          const tlsLine = tlsRptRecords.length
+            ? tlsRptRecords.map((r) => `${tlsRptName}. TXT "${r}"`).join("\n")
+            : `Kein TXT-Eintrag unter ${tlsRptName} gefunden.`;
+
+          output.innerHTML = `
+            <div>
+              <span class="status-pill">Fertig</span>
+              <strong>${escapeHtml(domain)}</strong>
+            </div>
+            <pre>${escapeHtml(stsLine)}\n${escapeHtml(tlsLine)}</pre>
+            ${
+              policyText
+                ? `<pre style="margin-top:0.65rem;">${escapeHtml(policyText.trim())}</pre>`
+                : `<p style="margin-top:0.65rem;font-size:0.82rem;color:#64748b;">${escapeHtml(policyNote)}</p>`
+            }
+          `;
+        } catch (err) {
+          output.innerHTML = `<span class="status-pill">Fehler</span> ${escapeHtml(err && err.message ? err.message : "Abfrage fehlgeschlagen.")}`;
+        }
+      });
+    }
+  </script>
 </body>
 </html>
