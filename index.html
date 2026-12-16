@@ -1391,16 +1391,18 @@ max_age: 86400</pre>
           ]);
 
           let policyText = null;
-          let policyNote = "";
+          let policyHtmlNote = "";
           try {
             const pRes = await fetch(policyUrl, { cache: "no-store" });
             if (pRes.ok) {
               policyText = await pRes.text();
             } else {
-              policyNote = `HTTP ${pRes.status} beim Abruf von ${policyUrl}`;
+              const safeUrl = escapeHtml(policyUrl);
+              policyHtmlNote = `Policy unter <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">${safeUrl}</a> im Browser nicht direkt abrufbar (HTTP ${escapeHtml(pRes.status)}).`;
             }
           } catch {
-            policyNote = `Policy unter ${policyUrl} im Browser nicht direkt abrufbar (z. B. fehlender CORS-Header oder nicht vorhanden).`;
+            const safeUrl = escapeHtml(policyUrl);
+            policyHtmlNote = `Policy unter <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">${safeUrl}</a> im Browser nicht direkt abrufbar (z. B. fehlender CORS-Header oder nicht vorhanden).`;
           }
 
           const stsLine = stsRecords.length
@@ -1420,7 +1422,7 @@ max_age: 86400</pre>
             ${
               policyText
                 ? `<pre style="margin-top:0.65rem;">${escapeHtml(policyText.trim())}</pre>`
-                : `<p style="margin-top:0.65rem;font-size:0.82rem;color:#64748b;">${escapeHtml(policyNote)}</p>`
+                : `<p style="margin-top:0.65rem;font-size:0.82rem;color:#64748b;">${policyHtmlNote}</p>`
             }
           `;
         } catch (err) {
