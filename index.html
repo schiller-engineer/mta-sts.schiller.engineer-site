@@ -876,7 +876,7 @@
         <a href="#warum">Warum</a>
         <a href="#aufbau">Aufbau</a>
         <a href="#pruefen">Prüfen</a>
-        <a href="#einfuehrung">Einführung</a>
+        <a href="#einfuehrung">Implementieren</a>
         <a href="#vergleich">Vergleich</a>
       </nav>
     </div>
@@ -933,7 +933,7 @@
             </div>
           </dl>
           <p class="status-note">
-            Stand 10. Dezember 2026. Der Modus <code>enforce</code> meldet Probleme und stellt die Übertragung über TLS sicher.
+            Stand 10. Dezember 2026. Der Modus <code>enforce</code> meldet Probleme via TLSRPT und stellt die Übertragung über TLS sicher.
           </p>
         </aside>
       </div>
@@ -963,7 +963,7 @@
             </p>
           </div>
           <blockquote>
-            <p>„Der Angreifer muss nichts entschlüsseln. Er muss nur dafür sorgen, dass gar nicht erst verschlüsselt wird.“</p>
+            <p>„Der Angreifer muss nichts entschlüsseln. Er muss nur dafür sorgen, dass gar nicht erst verschlüsselt werden kann.“</p>
             <footer>Warum opportunistisches TLS allein kein Schutz ist</footer>
           </blockquote>
         </div>
@@ -984,7 +984,7 @@
             <div class="step-num">1</div>
             <h3>Discovery per DNS</h3>
             <p>
-              Ein TXT-Eintrag unter <code>_mta-sts</code> zeigt sendenden Servern, dass eine Policy existiert.
+              Ein TXT-Eintrag unter <code>_mta-sts.schiller.engineer</code> zeigt sendenden Servern, dass eine Policy existiert.
               Die <code>id</code> fungiert als Versionsstempel.
             </p>
             <pre>_mta-sts.schiller.engineer. TXT "v=STSv1; id=20261214004100Z"</pre>
